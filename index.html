@@ -1828,8 +1828,8 @@ async function kakaoSendMemo(accessToken, text){
   const j=await r.json().catch(()=>({})); if(!r.ok||j.result_code!==0) throw new Error(j.msg||("HTTP "+r.status)); return j;
 }
 let kdraft={};
-function openKakaoConnect(){
-  kdraft={name: state.user && staffList().includes(state.user) ? state.user : ""};
+function openKakaoConnect(preName){
+  kdraft={name: preName && staffList().includes(preName) ? preName : (state.user && staffList().includes(state.user) ? state.user : "")};
   drawKakaoConnect(); if(!$("#kdlg").open) $("#kdlg").showModal();
 }
 function drawKakaoConnect(msg){
@@ -1912,7 +1912,7 @@ function drawKakaoAdmin(){
     const st = !p ? `<span class="ka-st bad">연결 안 됨${cnt?` · 내일 ${cnt}건 못 받음`:""}</span>`
       : p.lastError ? `<span class="ka-st bad">연결 끊김 · 다시 연결 필요</span>`
       : `<span class="ka-st ok">연결됨${p.lastSentAt?` · 최근 ${new Date(p.lastSentAt).toLocaleDateString("ko-KR")}`:""}${cnt?` · 내일 ${cnt}건`:""}</span>`;
-    return `<div class="ka-row"><b>${esc(n)}</b>${st}${p?`<button type="button" class="btn small danger" data-kareset="${esc(n)}">초기화</button>`:`<button type="button" class="btn small" data-kalink>링크 복사</button>`}</div>`; };
+    return `<div class="ka-row"><b>${esc(n)}</b>${st}${p?`<button type="button" class="btn small danger" data-kareset="${esc(n)}">초기화</button>`:`<button type="button" class="btn small" data-kalink="${esc(n)}" title="${esc(n)}님 이름이 미리 선택된 링크">개인 링크 복사</button>`}</div>`; };
   const lg=l=>{ const r=l.results||[], sent=r.filter(x=>x.status==="sent").length, bad=r.filter(x=>/error|broken/.test(x.status)).length;
     return `<div class="ka-log"><span>${md(l.day)}(${dow(l.day)})${l.dryRun?" · 확인만":""}</span><span>${r.length?`${sent}명 보냄${bad?` · <b style="color:var(--warn)">${bad}명 실패</b>`:""}`:"보낼 업무 없음"}</span></div>`; };
   $("#kaForm").innerHTML=`<header><h2>카톡 알림</h2><button type="button" class="btn" data-kaclose>닫기</button></header>
@@ -1932,7 +1932,11 @@ function drawKakaoAdmin(){
 $("#kaForm").addEventListener("click",async e=>{
   const b=e.target.closest("button"); if(!b) return;
   if(b.hasAttribute("data-kaclose")){ $("#kadlg").close(); return; }
-  if(b.hasAttribute("data-kalink")){ const u=appLink()+"#kakao"; try{ await navigator.clipboard.writeText(u); toast("연결 안내 링크를 복사했어요. 선생님께 보내 주세요."); }catch{ prompt("이 링크를 복사해 선생님께 보내 주세요.", u); } return; }
+  if(b.hasAttribute("data-kalink")){
+    const n=b.dataset.kalink||"", u=appLink()+"#kakao"+(n?"="+encodeURIComponent(n):"");
+    try{ await navigator.clipboard.writeText(u); toast(n?`${n}님 전용 링크를 복사했어요. 열면 이름이 미리 선택돼 있어요.`:"연결 안내 링크를 복사했어요. 선생님께 보내 주세요."); }
+    catch{ prompt(n?`${n}님께 보낼 링크예요. 복사해서 보내 주세요.`:"이 링크를 복사해 선생님께 보내 주세요.", u); }
+    return; }
   if(b.id==="kaSelf"){ $("#kadlg").close(); openKakaoConnect(); return; }
   if(b.dataset.kareset){ const n=b.dataset.kareset; if(!confirm(`${n}님의 카카오 연결을 지울까요? 지운 뒤 선생님이 다시 연결해야 알림을 받아요.`)) return;
     try{ await store.kakaoReset(n); kadm.people=kadm.people.filter(p=>p.name!==n); drawKakaoAdmin(); toast("초기화했어요."); }catch(err){ toast("초기화하지 못했어요: "+(err.code||err.message)); } }
@@ -2094,7 +2098,7 @@ sForm.addEventListener("click",async e=>{
     else render();
     if(first){ first=false;
       if(/[?&](code|error)=/.test(location.search)) finishKakaoLogin();
-      else if(location.hash==="#kakao"){ history.replaceState(null,"",kakaoRedirect()); openKakaoConnect(); }
+      else if(location.hash.startsWith("#kakao")){ const m=location.hash.match(/^#kakao=(.+)$/); let pre=""; try{ pre=m?decodeURIComponent(m[1]):""; }catch{} history.replaceState(null,"",kakaoRedirect()); openKakaoConnect(pre); }
       else if(!state.user && state.canEdit) openUserPicker(); }
     else if($("#udlg").open) openUserPicker();
   }, err=>{
