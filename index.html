@@ -1838,7 +1838,7 @@ function drawKakaoConnect(msg){
   if(!KAKAO_READY) body=`<p>아직 관리자가 카카오 설정을 마치지 않았어요. 설정이 끝나면 여기서 바로 연결할 수 있어요.</p>`;
   else if(!names.length) body=`<p>관리자 명단이 비어 있어요. 관리자가 ‘관리자 명단’에 이름을 넣은 뒤 연결할 수 있어요.</p>`;
   else body=`
-    <p class="kk-lead">연결해 두면 매일 오전 9시 무렵, <b>다음 날 마감인 내 담당 홍보 업무</b>가 카카오톡 <b>나와의 채팅</b>으로 와요.</p>
+    <p class="kk-lead">연결해 두면 매일 오후 2시 무렵, <b>다음 날 마감인 내 담당 홍보 업무</b>가 카카오톡 <b>나와의 채팅</b>으로 와요.</p>
     <div class="f"><span>내 이름</span><div class="pick upick">${names.map(n=>`<button type="button" data-kname="${esc(n)}" aria-pressed="${n===kdraft.name}">${esc(n)}</button>`).join("")}</div></div>
     <ol class="kk-steps"><li>아래 버튼을 누르면 카카오 로그인 화면으로 가요.</li><li>로그인하고 <b>카카오톡 메시지 전송</b>에 동의해 주세요.</li><li>돌아오면 나와의 채팅에 확인 메시지가 와요.</li></ol>
     <p class="kk-warn">나와의 채팅은 알림 소리가 나지 않아요. 카카오톡에서 나와의 채팅을 <b>맨 위에 고정</b>해 두세요.</p>`;
@@ -1871,7 +1871,7 @@ async function finishKakaoLogin(){
     if(tk.scope && !String(tk.scope).split(" ").includes("talk_message")){ show(false,"‘카카오톡 메시지 전송’에 동의해야 알림을 받을 수 있어요. 다시 연결하면서 동의해 주세요."); return; }
     let kakaoId=null, tested=false;
     try{ const me=await (await fetch("https://kapi.kakao.com/v2/user/me",{headers:{"Authorization":"Bearer "+tk.access_token}})).json(); kakaoId=me.id||null; }catch{}
-    try{ await kakaoSendMemo(tk.access_token, kakaoMemoText("[학원 일정표] 카카오 알림이 연결됐어요.",`${saved.name}님, 앞으로 매일 오전 9시 무렵 다음 날 마감인 홍보 업무를 이 나와의 채팅으로 보내 드려요.`)); tested=true; }catch{}
+    try{ await kakaoSendMemo(tk.access_token, kakaoMemoText("[학원 일정표] 카카오 알림이 연결됐어요.",`${saved.name}님, 앞으로 매일 오후 2시 무렵 다음 날 마감인 홍보 업무를 이 나와의 채팅으로 보내 드려요.`)); tested=true; }catch{}
     await store.kakaoConnect(saved.name,{refreshToken:tk.refresh_token, refreshExpiresAt:Date.now()+(tk.refresh_token_expires_in||0)*1000, kakaoId, verified:!!kakaoId, connectedAt:Date.now()});
     show(true, `<b>${esc(saved.name)}</b>님 연결이 끝났어요. ${tested?"나와의 채팅에 확인 메시지를 보냈어요.":"확인 메시지는 내일 아침 첫 알림으로 대신할게요."} 나와의 채팅을 맨 위에 고정해 두세요.`);
   }catch(e){
@@ -1918,12 +1918,12 @@ function drawKakaoAdmin(){
   $("#kaForm").innerHTML=`<header><h2>카톡 알림</h2><button type="button" class="btn" data-kaclose>닫기</button></header>
   <div class="scroll">
     ${KAKAO_READY?"":`<div class="kk-msg bad">파일 위쪽의 KAKAO_REST_KEY가 아직 비어 있어요. 카카오 개발자 사이트의 REST API 키를 넣어야 선생님들이 연결할 수 있어요.</div>`}
-    <label class="ka-sw"><input type="checkbox" id="kaOn" ${settings.enabled?"checked":""}> 매일 오전 9시에 다음 날 마감 업무 보내기</label>
+    <label class="ka-sw"><input type="checkbox" id="kaOn" ${settings.enabled?"checked":""}> 매일 오후 2시에 다음 날 마감 업무 보내기</label>
     <div class="grp">선생님 연결 상태</div>
     ${names.map(row).join("") || `<p class="hint">관리자 명단에 이름을 먼저 넣어 주세요.</p>`}
     <div class="ka-tools"><button type="button" class="btn small" data-kalink>연결 안내 링크 복사</button><button type="button" class="btn small" id="kaSelf">내 카톡 연결하기</button></div>
     <div class="grp">내일(${md(plan.tg)}) 보낼 예정</div>
-    ${Object.keys(plan.by).length ? Object.entries(plan.by).map(([n,a])=>`<div class="ka-log"><span>${esc(n)} · ${a.length}건</span><span>${conn[n]&&!conn[n].lastError?"오전 9시":"<b style='color:var(--warn)'>못 받음</b>"}</span></div>`).join("") : `<p class="hint">내일 마감인 홍보 할 일이 없어요.</p>`}
+    ${Object.keys(plan.by).length ? Object.entries(plan.by).map(([n,a])=>`<div class="ka-log"><span>${esc(n)} · ${a.length}건</span><span>${conn[n]&&!conn[n].lastError?"오후 2시":"<b style='color:var(--warn)'>못 받음</b>"}</span></div>`).join("") : `<p class="hint">내일 마감인 홍보 할 일이 없어요.</p>`}
     <div class="grp">최근 7일 발송 기록</div>
     ${logs.length?logs.map(lg).join(""):`<p class="hint">아직 기록이 없어요.</p>`}
     <p class="hint" style="margin-top:12px">나와의 채팅으로 가는 메모라 휴대폰 알림 소리는 나지 않아요.</p>
