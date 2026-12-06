@@ -1,0 +1,43 @@
+name: 홍보 마감 카톡 알림
+
+on:
+  schedule:
+    - cron: "0 0 * * *"   # 매일 오전 9시 (한국 시간). GitHub 사정으로 몇 분~수십 분 늦을 수 있어요.
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "보내지 않고 확인만 하기"
+        type: boolean
+        default: true
+      target_date:
+        description: "마감일 지정 (비우면 내일). 예: 2026-12-14"
+        type: string
+        required: false
+      only_name:
+        description: "이 사람에게만 (비우면 모두). 예: 한승희"
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: npm install --no-save --no-audit --no-fund firebase-admin@14.5.1
+      - run: node notify/kakao-notify.mjs
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          KAKAO_REST_KEY: ${{ secrets.KAKAO_REST_KEY }}
+          KAKAO_CLIENT_SECRET: ${{ secrets.KAKAO_CLIENT_SECRET }}
+          APP_URL: https://dooocsaaa76-creator.github.io/academy-schedule/
+          MANUAL: ${{ github.event_name == 'workflow_dispatch' }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+          TARGET_DATE: ${{ inputs.target_date }}
+          ONLY_NAME: ${{ inputs.only_name }}
